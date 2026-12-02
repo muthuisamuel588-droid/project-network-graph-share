@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Infinity Limited · Project Network — Force Graph</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1400px 900px at 55% 45%,#0e1730 0%,#0a0f1e 62%,#060a14 100%);color:#e6ecf7;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden}
+header{padding:12px 20px;background:rgba(16,23,48,.78);backdrop-filter:blur(6px);border-bottom:1px solid #26304f;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:16px;letter-spacing:.3px}
+header small{color:#8fa0c8}
+header .sp{flex:1}
+.btn{background:#111a38;border:1px solid #2a3966;color:#c7d3f5;font-size:11px;padding:5px 10px;border-radius:8px;cursor:pointer;user-select:none}
+.btn:hover{background:#17224a;border-color:#3b4f8a}
+.btn.on{background:#173a2c;border-color:#2f7d5a;color:#9ff0c4}
+#wrap{display:flex;height:calc(100vh - 47px)}
+#stage{flex:1;position:relative;min-width:0}
+#stage svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#stage svg.dragging{cursor:grabbing}
+#hud{position:absolute;left:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap}
+#panel{width:330px;background:rgba(13,21,45,.92);border-left:1px solid #26304f;padding:12px 14px;overflow:auto}
+#panel h2{margin:6px 0 10px;font-size:11px;color:#8fa0c8;text-transform:uppercase;letter-spacing:1px}
+.card{background:#121b3d;border:1px solid #26304f;border-left:4px solid #4aa3ff;border-radius:9px;padding:9px 11px;margin-bottom:9px}
+.card b{font-size:13px;color:#fff}
+.card .d{font-size:11.5px;color:#a9b6d8;margin:2px 0 6px;line-height:1.4}
+.card .ports{font-size:12px;color:#7ee0a8;font-family:Consolas,monospace;margin-bottom:6px}
+.tag{display:inline-block;font-size:9px;padding:1px 8px;border-radius:20px;background:#18224a;border:1px solid #2a3966;color:#b9c6ef;margin:0 4px 4px 0}
+.note{font-size:10.5px;color:#e0b46a;margin-top:6px;line-height:1.4}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:11px;color:#a9b6d8;margin-top:4px}
+.meta .k{color:#6f7fa8}
+.leg{font-size:10.5px;color:#8fa0c8;line-height:1.9;margin-top:6px}
+.leg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.hint{font-size:10.5px;color:#5f6d93;margin-top:10px;line-height:1.5}
+.hubtext{font-family:"Segoe UI",sans-serif;font-weight:700;fill:#eef4ff}
+.glabel{font-family:"Segoe UI",sans-serif;font-size:10.5px;font-weight:600;fill:#dbe4fb;pointer-events:none;paint-order:stroke;stroke:#060a14;stroke-width:3px;stroke-linejoin:round}
+.gport{font-family:Consolas,monospace;font-size:9px;fill:#7ee0a8;pointer-events:none;paint-order:stroke;stroke:#060a14;stroke-width:3px;stroke-linejoin:round}
+.blabel{font-family:Consolas,monospace;font-size:8.5px;fill:#aeb9d8;pointer-events:none;paint-order:stroke;stroke:#060a14;stroke-width:2.5px;stroke-linejoin:round}
+.node{cursor:grab}
+.node:hover circle.core{filter:brightness(1.4)}
+.node.sel circle.core{filter:brightness(1.5)}
+.legendgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+</style></head><body>
+<header>
+  <h1>Infinity Limited · Project Network — Force Graph</h1>
+  <small id="subtitle">loading…</small>
+  <span class="sp"></span>
+  <div class="btn" id="b-pause">⏸ Pause</div>
+  <div class="btn" id="b-reheat">✦ Reheat</div>
+  <div class="btn" id="b-reset">↺ Reset</div>
+  <div class="btn on" id="b-labels">Labels</div>
+  <div class="btn on" id="b-branches">Branches</div>
+  <div class="btn" id="b-bnames">Branch names</div>
+</header>
+<div id="wrap">
+  <div id="stage">
+    <svg id="svg" viewBox="0 0 1600 1100" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img"></svg>
+    <div id="hud"><div class="hint" style="background:rgba(9,14,26,.6);padding:4px 8px;border-radius:8px">drag nodes · drag canvas to pan · scroll to zoom</div></div>
+  </div>
+  <div id="panel">
+    <h2>Selected</h2>
+    <div id="info"><div class="d" style="font-size:11.5px;color:#8fa0c8">Click a node. Drag any node to rearrange. Toggle <b>Branches</b> to show every project's sub-components.</div></div>
+    <h2 style="margin-top:16px">Projects</h2>
+    <div class="leg legendgrid" id="klegend"></div>
+    <h2 style="margin-top:12px">Branch types</h2>
+    <div class="leg legendgrid" id="tlegend"></div>
+    <div class="hint">Hand-rolled force simulation (no d3). Hub = shared Node + Express + sql.js stack. Branches are real sub-components from each project folder.</div>
+  </div>
+</div>
+<script>
+"use strict";
+var DATA = {
+ "root": { "id": "infinity", "title": "Infinity Limited", "sub": "shared portable Node + Express + sql.js stack" },
+ "projects": [
+  {
+   "id": "ai-assistant", "title": "Infinity AI Assistant", "kind": "ANDROID", "port": 3750, "db": null,
+   "tunnel": false, "android": true, "runnable": true,
+   "desc": "Offline-capable AI assistant — Android APK + web server.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express entry — serves public/, /health" },
+    { "name": "public/", "type": "ui", "detail": "web app UI" },
+    { "name": "android/", "type": "android", "detail": "Gradle Android project" },
+    { "name": "utils/", "type": "lib", "detail": "helpers (ollama chat/generate/embed)" },
+    { "name": "tests/", "type": "test", "detail": "test suite" },
+    { "name": "build-apk.ps1", "type": "build", "detail": "APK build script" },
+    { "name": "dev-server.ps1", "type": "ops", "detail": "dev launcher (PORT 3750)" }
+   ]
+  },
+  {
+   "id": "clothing-pos", "title": "ClothPrint POS", "kind": "ASSETS", "port": 4000, "db": null,
+   "tunnel": false, "android": false, "runnable": false,
+   "desc": "Clothing store POS. Only a tunnel log remains on this machine.",
+   "note": "No server or database here — recover the source.",
+   "branches": [
+    { "name": "tunnel.log", "type": "tunnel", "detail": "cloudflared log — only remnant" }
+   ]
+  },
+  {
+   "id": "hospital-system", "title": "Hospital Management System", "kind": "WEB", "port": 3210, "db": "hospital.db",
+   "tunnel": false, "android": false, "runnable": true,
+   "desc": "Patients, appointments, wards and billing — full backend + hospital.db.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express entry point" },
+    { "name": "main.js", "type": "server", "detail": "app assembly / routes" },
+    { "name": "public/", "type": "ui", "detail": "web UI" },
+    { "name": "hospital.db", "type": "data", "detail": "sql.js SQLite database" },
+    { "name": "backups/", "type": "data", "detail": "DB backups" },
+    { "name": "backup.js", "type": "ops", "detail": "scheduled DB backup" },
+    { "name": "watchdog.js", "type": "ops", "detail": "auto-restart watchdog" },
+    { "name": "supabase-mirror.js", "type": "cloud", "detail": "cloud mirror (optional)" },
+    { "name": "HospitalSystem.exe", "type": "build", "detail": "packaged single-file build" },
+    { "name": "start-hospital.bat", "type": "ops", "detail": "launcher" }
+   ]
+  },
+  {
+   "id": "kazi-kit", "title": "Kazi Plus", "kind": "ANDROID", "port": 3751, "db": null,
+   "tunnel": false, "android": true, "runnable": true,
+   "desc": "Jobs & hustles companion for the Kenyan market (Android APK + web dev server).",
+   "note": "Moved to 3751 so it no longer clashes with the AI Assistant.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express dev server" },
+    { "name": "public/", "type": "ui", "detail": "web dev UI" },
+    { "name": "android/", "type": "android", "detail": "Gradle Android project" },
+    { "name": "tools/", "type": "build", "detail": "build helpers" },
+    { "name": "tests/", "type": "test", "detail": "test suite" },
+    { "name": "build-apk.ps1", "type": "build", "detail": "APK build script" }
+   ]
+  },
+  {
+   "id": "LORRAINE-TRADERS", "title": "Lorraine Traders POS", "kind": "POS", "port": 12000, "db": "pos.db",
+   "tunnel": true, "android": false, "runnable": true,
+   "desc": "Retail shop POS — products, stock, customers and sales. Cloudflared tunneled.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express POS server" },
+    { "name": "public/", "type": "ui", "detail": "POS web UI" },
+    { "name": "pos.db", "type": "data", "detail": "SQLite database (sql.js)" },
+    { "name": "pos.db.prev", "type": "data", "detail": "previous DB snapshot" },
+    { "name": "pos.db.zeroed-20260925", "type": "data", "detail": "corrupt DB kept aside" },
+    { "name": "cloudflared.exe", "type": "tunnel", "detail": "tunnel binary" },
+    { "name": "cf-run.js", "type": "tunnel", "detail": "tunnel runner" },
+    { "name": "ACCESS-LINK.txt", "type": "tunnel", "detail": "public URL" },
+    { "name": "supabase-backup.js", "type": "cloud", "detail": "cloud backup upload" },
+    { "name": "keygen.js", "type": "license", "detail": "license key generator" },
+    { "name": "watchdog.js", "type": "ops", "detail": "auto-restart watchdog" },
+    { "name": "AUTO-START.bat", "type": "ops", "detail": "boot launcher" }
+   ]
+  },
+  {
+   "id": "mtaapos", "title": "MtaaPOS", "kind": "APK", "port": 3001, "db": null,
+   "tunnel": false, "android": true, "runnable": false,
+   "desc": "Mobile point of sale. The Android APKs are the working artifact.",
+   "note": "Web API cannot run offline — needs pg, cors, bcryptjs, jsonwebtoken + PostgreSQL.",
+   "branches": [
+    { "name": "android/", "type": "android", "detail": "Android APK source" },
+    { "name": "api/", "type": "api", "detail": "serverless API (needs PostgreSQL)" },
+    { "name": "public/", "type": "ui", "detail": "web app" },
+    { "name": "gencodes.js", "type": "build", "detail": "code generation" },
+    { "name": "package.json", "type": "config", "detail": "express + pg + auth deps" }
+   ]
+  },
+  {
+   "id": "pos-system", "title": "POS System", "kind": "ASSETS", "port": 3000, "db": null,
+   "tunnel": false, "android": false, "runnable": false,
+   "desc": "Standalone POS. Only cloudflared leftovers here.",
+   "note": "No server or database on this machine.",
+   "branches": [
+    { "name": "cloudflared.exe", "type": "tunnel", "detail": "tunnel binary" },
+    { "name": "watchdog.log", "type": "ops", "detail": "watchdog log" }
+   ]
+  },
+  {
+   "id": "school-system", "title": "School Management System", "kind": "WEB", "port": 3100, "db": "school.db",
+   "tunnel": false, "android": false, "runnable": true,
+   "desc": "Students, classes, attendance and results — full backend + school.db.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express entry point" },
+    { "name": "main.js", "type": "server", "detail": "app assembly / routes" },
+    { "name": "public/", "type": "ui", "detail": "web UI" },
+    { "name": "school.db", "type": "data", "detail": "sql.js SQLite database" },
+    { "name": "seed-data.json", "type": "data", "detail": "seed dataset" },
+    { "name": "backups/", "type": "data", "detail": "DB backups" },
+    { "name": "offline-package/", "type": "build", "detail": "portable distribution" },
+    { "name": "backup.js", "type": "ops", "detail": "DB backup" },
+    { "name": "watchdog.js", "type": "ops", "detail": "auto-restart watchdog" },
+    { "name": "SchoolSystem.exe", "type": "build", "detail": "packaged single-file build" }
+   ]
+  },
+  {
+   "id": "STECHEM-CHEMIST", "title": "Stechem Chemist POS", "kind": "POS", "port": 3300, "db": "pos.db",
+   "tunnel": true, "android": false, "runnable": true,
+   "desc": "Pharmacy POS with prescription & inventory handling. Cloudflared tunneled.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express POS server" },
+    { "name": "server-pg.js", "type": "server", "detail": "Postgres variant" },
+    { "name": "public/", "type": "ui", "detail": "POS web UI" },
+    { "name": "db/", "type": "data", "detail": "DB layer / migrations" },
+    { "name": "pos.db", "type": "data", "detail": "SQLite database" },
+    { "name": "api/", "type": "api", "detail": "API layer" },
+    { "name": "lib/", "type": "lib", "detail": "shared library code" },
+    { "name": "deploy/", "type": "build", "detail": "deploy assets" },
+    { "name": "migrate-to-pg.js", "type": "ops", "detail": "SQLite → Postgres migration" },
+    { "name": "smoke-pg.js", "type": "test", "detail": "Postgres smoke test" },
+    { "name": "tunnel12000.cmd", "type": "tunnel", "detail": "cloudflared launcher" },
+    { "name": "vercel.json", "type": "build", "detail": "serverless config" },
+    { "name": "watchdog.js", "type": "ops", "detail": "auto-restart watchdog" },
+    { "name": "stechem-node.exe", "type": "build", "detail": "packaged runtime" }
+   ]
+  },
+  {
+   "id": "INFINITY-POS", "title": "INFINITY POS", "kind": "POS", "port": 13000, "db": "pos.db",
+   "tunnel": true, "android": true, "runnable": true,
+   "desc": "Category-aware POS covering 302 business categories — web + Android APK, cloudflared tunneled.",
+   "note": "Shares port 13000 with Cyber POS; run one at a time.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express POS server (2580 lines)" },
+    { "name": "public/", "type": "ui", "detail": "POS web UI" },
+    { "name": "android/", "type": "android", "detail": "Gradle Android project + build-apk.cmd" },
+    { "name": "data/", "type": "data", "detail": "local data" },
+    { "name": "dist/", "type": "build", "detail": "distribution output" },
+    { "name": "tests/", "type": "test", "detail": "test suite" },
+    { "name": "pos.db", "type": "data", "detail": "SQLite database" },
+    { "name": "pos.db.prerestart.bak", "type": "data", "detail": "DB backup" },
+    { "name": "cloudflared.exe", "type": "tunnel", "detail": "tunnel binary" },
+    { "name": "cf-run.js", "type": "tunnel", "detail": "tunnel runner" },
+    { "name": "ACCESS-LINK.txt", "type": "tunnel", "detail": "public URL" },
+    { "name": "access-config.js", "type": "license", "detail": "access/licensing config" },
+    { "name": "keygen.js", "type": "license", "detail": "license key generator" },
+    { "name": "supabase-backup.js", "type": "cloud", "detail": "cloud backup" },
+    { "name": "dashboard-metrics.js", "type": "ops", "detail": "metrics endpoint" },
+    { "name": "watchdog.js", "type": "ops", "detail": "auto-restart watchdog" },
+    { "name": "Start INFINITY POS.bat", "type": "ops", "detail": "launcher" }
+   ]
+  },
+  {
+   "id": "cyber-pos", "title": "Cyber POS", "kind": "POS", "port": 13000, "db": null,
+   "tunnel": false, "android": false, "runnable": true,
+   "desc": "Offline retail point of sale in the C: Documents workspace.",
+   "note": "Shares port 13000 with INFINITY POS; run one at a time.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express entry (PORT 13000)" },
+    { "name": "src/", "type": "api", "detail": "db, auth and route modules" },
+    { "name": "public/", "type": "ui", "detail": "POS web UI" },
+    { "name": "data/", "type": "data", "detail": "local data store" },
+    { "name": "scripts/", "type": "ops", "detail": "maintenance (reset-db)" },
+    { "name": "package.json", "type": "config", "detail": "express + multer, node >=22.5" }
+   ]
+  },
+  {
+   "id": "infinity-offline-suite", "title": "Infinity Offline Suite", "kind": "TOOL", "port": 5100, "db": null,
+   "tunnel": false, "android": false, "runnable": true,
+   "desc": "Umbrella launcher + live dashboard for every offline project.",
+   "branches": [
+    { "name": "dashboard/", "type": "ui", "detail": "dashboard-server.js + dashboard-data.json" },
+    { "name": "graph/", "type": "tool", "detail": "network graph (this project)" },
+    { "name": "apks/", "type": "build", "detail": "bundled APKs (ai-assistant, kazi-kit, mtaapos)" },
+    { "name": "node/", "type": "runtime", "detail": "portable Node.js runtime" },
+    { "name": "9 project snapshots", "type": "snapshot", "detail": "ai-assistant, clothing-pos, hospital-system, kazi-kit, LORRAINE-TRADERS, mtaapos, pos-system, school-system, STECHEM-CHEMIST" },
+    { "name": "Start-Dashboard.bat", "type": "ops", "detail": "dashboard launcher :5100" },
+    { "name": "Start-Infinity-Suite.bat", "type": "ops", "detail": "text menu launcher" },
+    { "name": "README-Offline.txt", "type": "doc", "detail": "offline runbook" }
+   ]
+  },
+  {
+   "id": "project-network-graph", "title": "Project Network Graph", "kind": "TOOL", "port": 5000, "db": null,
+   "tunnel": false, "android": false, "runnable": true,
+   "desc": "Self-contained offline network graph of all projects — no CDN, no d3.",
+   "branches": [
+    { "name": "project-network-graph.html", "type": "ui", "detail": "classic radial design" },
+    { "name": "project-network-graph-force.html", "type": "ui", "detail": "force-directed design" },
+    { "name": "graph-data.json", "type": "data", "detail": "13-project dataset" },
+    { "name": "network-graph-server.js", "type": "server", "detail": "static server :5000" },
+    { "name": "network-graph-watchdog.js", "type": "ops", "detail": "auto-restart watchdog" },
+    { "name": "README.md", "type": "doc", "detail": "usage" }
+   ]
+  }
+ ]
+};
+
+var KIND={POS:{c:"#4aa3ff",l:"POS"},WEB:{c:"#7ee0a8",l:"Web system"},ANDROID:{c:"#ffce6b",l:"Android app"},APK:{c:"#6be0d0",l:"APK / mobile"},TOOL:{c:"#c79bff",l:"Tooling"},ASSETS:{c:"#9aa7bd",l:"Assets only"}};
+var KIND_ORDER=["POS","WEB","ANDROID","APK","TOOL","ASSETS"];
+var TYPES={server:{c:"#4aa3ff",l:"server"},ui:{c:"#7ee0a8",l:"ui"},android:{c:"#ffce6b",l:"android"},data:{c:"#6be0d0",l:"db"},tunnel:{c:"#ff7b9c",l:"tunnel"},ops:{c:"#c79bff",l:"ops"},license:{c:"#ff9f6b",l:"license"},cloud:{c:"#79c0ff",l:"cloud"},build:{c:"#f2a65a",l:"build"},test:{c:"#9aa7bd",l:"test"},lib:{c:"#79c0ff",l:"lib"},api:{c:"#69d2e7",l:"api"},config:{c:"#8fa0c8",l:"config"},doc:{c:"#9aa7bd",l:"doc"},snapshot:{c:"#c79bff",l:"snapshot"},runtime:{c:"#7ee0a8",l:"runtime"},tool:{c:"#c79bff",l:"tool"}};
+var TYPE_ORDER=["server","ui","api","lib","android","data","tunnel","cloud","license","ops","build","test","config","runtime","snapshot","tool","doc"];
+var ESC={"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"};
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return ESC[c];});}
+function tc(t){return (TYPES[t]||{}).c||"#9aa7bd";}
+
+var W=1600,H=1100,CX=800,CY=550;
+var svg=document.getElementById("svg");
+var nodes=[],links=[],byId={},selId=null,dragNode=null;
+var running=true,showLabels=true,showBranches=true,showBranchNames=false;
+var view={x:0,y:0,k:1,panning:false};
+
+function loadData(){
+  return fetch("graph-branches.json",{cache:"no-store"})
+    .then(function(r){return r.ok?r.json():Promise.reject(r.status);})
+    .catch(function(){return DATA;});
+}
+
+function build(data){
+  data=(data&&data.projects)?data:DATA;
+  nodes=[]; links=[]; byId={};
+  var hub={id:"__hub__",hub:true,x:CX,y:CY,vx:0,vy:0,r:30,color:"#7ee0a8"};
+  byId["__hub__"]=hub; nodes.push(hub);
+  var projects=[];
+  data.projects.forEach(function(p,i){
+    var a=i*2*Math.PI/data.projects.length, rad=300;
+    var n={id:p.id,p:p,project:true,x:CX+rad*Math.cos(a),y:CY+rad*Math.sin(a),vx:0,vy:0,r:15,color:KIND[p.kind].c};
+    byId[p.id]=n; nodes.push(n); projects.push(n);
+    links.push({a:hub,b:n,rest:300,k:0.016,hub:true});
+  });
+  projects.forEach(function(n){
+    n.branchNodes=[];
+    n.p.branches.forEach(function(b,bi){
+      var ang=bi*2*Math.PI/Math.max(1,n.p.branches.length);
+      var bn={id:n.id+"::"+b.name,b:b,parent:n,branch:true,
+        x:n.x+70*Math.cos(ang),y:n.y+70*Math.sin(ang),vx:0,vy:0,r:5.5,color:tc(b.type)};
+      byId[bn.id]=bn; nodes.push(bn); n.branchNodes.push(bn);
+      links.push({a:n,b:bn,rest:52,k:0.06,color:tc(b.type)});
+    });
+  });
+  renderLegends(data);
+  document.getElementById("subtitle").textContent=data.projects.length+" projects · "+data.projects.reduce(function(a,p){return a+p.branches.length;},0)+" branches";
+  document.title="Infinity Limited · Project Network — Force Graph ("+data.projects.length+")";
+  document.getElementById("b-branches").classList.toggle("on",showBranches);
+  document.getElementById("b-labels").classList.toggle("on",showLabels);
+  document.getElementById("b-bnames").classList.toggle("on",showBranchNames);
+}
+
+function renderLegends(data){
+  var byKind={}; data.projects.forEach(function(p){(byKind[p.kind]=byKind[p.kind]||[]).push(p);});
+  document.getElementById("klegend").innerHTML=KIND_ORDER.filter(function(k){return byKind[k];}).map(function(k){
+    return '<span><i style="background:'+KIND[k].c+';border-radius:50%"></i>'+esc(KIND[k].l)+' ('+byKind[k].length+')</span>';
+  }).join("");
+  var used={}; data.projects.forEach(function(p){p.branches.forEach(function(b){used[b.type]=true;});});
+  document.getElementById("tlegend").innerHTML=TYPE_ORDER.filter(function(t){return used[t];}).map(function(t){
+    return '<span><i style="background:'+tc(t)+'"></i>'+esc(TYPES[t].l)+'</span>';
+  }).join("");
+}
+
+function step(){
+  var i,j,a,b,dx,dy,d2,d,f,ux,uy;
+  var REP=1500, DAMP=0.84;
+  for(i=0;i<nodes.length;i++){nodes[i].fx=0;nodes[i].fy=0;}
+  for(i=0;i<nodes.length;i++)for(j=i+1;j<nodes.length;j++){
+    a=nodes[i];b=nodes[j];
+    dx=b.x-a.x;dy=b.y-a.y;d2=dx*dx+dy*dy;if(d2<1)d2=1;d=Math.sqrt(d2);f=REP/d2;
+    ux=dx/d;uy=dy/d;a.fx-=ux*f;a.fy-=uy*f;b.fx+=ux*f;b.fy+=uy*f;
+  }
+  for(i=0;i<links.length;i++){
+    var L=links[i];a=L.a;b=L.b;
+    dx=b.x-a.x;dy=b.y-a.y;d=Math.sqrt(dx*dx+dy*dy)||1;
+    f=(d-L.rest)*L.k;ux=dx/d;uy=dy/d;
+    a.fx+=ux*f;a.fy+=uy*f;b.fx-=ux*f;b.fy-=uy*f;
+  }
+  var pad=40;
+  for(i=0;i<nodes.length;i++){
+    var n=nodes[i];
+    if(n.hub){n.x=CX;n.y=CY;n.vx=n.vy=0;continue;}
+    if(n.branch&&!showBranches)continue;
+    if(!n.drag){
+      var g=n.branch?0.0006:0.0022;
+      n.fx+=(CX-n.x)*g;n.fy+=(CY-n.y)*g;
+      n.vx=(n.vx+n.fx)*DAMP;n.vy=(n.vy+n.fy)*DAMP;
+      n.x+=n.vx;n.y+=n.vy;
+      if(n.x<pad)n.x=pad;if(n.x>W-pad)n.x=W-pad;
+      if(n.y<pad)n.y=pad;if(n.y>H-pad)n.y=H-pad;
+    }
+  }
+}
+
+function visibleNodes(){ if(showBranches)return nodes; return nodes.filter(function(n){return !n.branch;}); }
+
+function draw(){
+  var out=[], vis=[], i;
+  for(i=0;i<nodes.length;i++){ if(!nodes[i].branch||showBranches)vis.push(nodes[i]); }
+  out.push('<g id="viewport" transform="translate('+view.x+','+view.y+') scale('+view.k+')">');
+  for(i=0;i<links.length;i++){
+    var L=links[i];
+    if(!showBranches&&(L.a.branch||L.b.branch))continue;
+    var col=L.hub?"#3b4d80":(L.color||"#3b4d80");
+    out.push('<line class="link" x1="'+L.a.x.toFixed(1)+'" y1="'+L.a.y.toFixed(1)+'" x2="'+L.b.x.toFixed(1)+'" y2="'+L.b.y.toFixed(1)+'" stroke="'+col+'" stroke-width="'+(L.hub?1.3:1)+'" stroke-opacity="'+(L.hub?.5:(L.k>=.06?.4:.25))+'"/>');
+  }
+  // branches first (under projects)
+  for(i=0;i<vis.length;i++){
+    var n=vis[i]; if(!n.branch)continue;
+    out.push(nodeSvg(n));
+  }
+  for(i=0;i<vis.length;i++){
+    var m=vis[i]; if(!m.project&&!m.hub)continue;
+    out.push(nodeSvg(m));
+  }
+  out.push('</g>');
+  svg.innerHTML=out.join("");
+}
+
+function nodeSvg(n){
+  var sel=(n.id===selId)?' sel':'';
+  if(n.hub){
+    return '<g class="node'+sel+'" data-id="__hub__"><circle class="core" cx="'+n.x+'" cy="'+n.y+'" r="30" fill="#102a4f" stroke="#7ee0a8" stroke-width="1.6"/>'
+      +'<text class="hubtext" x="'+n.x+'" y="'+(n.y-4)+'" font-size="11" text-anchor="middle">shared</text>'
+      +'<text class="hubtext" x="'+n.x+'" y="'+(n.y+7)+'" font-size="11" text-anchor="middle">stack</text>'
+      +'<text x="'+n.x+'" y="'+(n.y+21)+'" fill="#8fa8c8" font-size="7.5" text-anchor="middle" font-family="Consolas,monospace">node+Express+sql.js</text></g>';
+  }
+  if(n.branch){
+    return '<g class="node'+sel+'" data-id="'+esc(n.id)+'"><title>'+esc(n.b.name+"  ("+((TYPES[n.b.type]||{}).l||n.b.type)+")\n"+n.b.detail+"\n— "+n.parent.id)+'</title>'
+      +'<circle class="core" cx="'+n.x.toFixed(1)+'" cy="'+n.y.toFixed(1)+'" r="'+n.r+'" fill="'+n.color+'" fill-opacity="0.85" stroke="#060a14" stroke-width="0.8"/>'
+      + (showBranchNames?'<text class="blabel" x="'+n.x.toFixed(1)+'" y="'+(n.y-8).toFixed(1)+'" text-anchor="middle">'+esc(n.b.name)+'</text>':'')
+      +'</g>';
+  }
+  var p=n.p, dash=(p.runnable===false)?' stroke-dasharray="4 3"':'';
+  var s='<g class="node'+sel+'" data-id="'+esc(n.id)+'"><title>'+esc(p.id+" — "+p.desc)+'</title>'
+    +'<circle cx="'+n.x.toFixed(1)+'" cy="'+n.y.toFixed(1)+'" r="'+(n.r+10)+'" fill="'+n.color+'" fill-opacity="0.10"/>'
+    +'<circle class="core" cx="'+n.x.toFixed(1)+'" cy="'+n.y.toFixed(1)+'" r="'+n.r+'" fill="'+n.color+'" fill-opacity="0.18" stroke="'+n.color+'" stroke-width="'+(sel?2.4:1.7)+'"'+dash+'/>'
+    +'<circle cx="'+n.x.toFixed(1)+'" cy="'+n.y.toFixed(1)+'" r="4.5" fill="'+n.color+'"/>';
+  if(showLabels){
+    s+='<text class="glabel" x="'+n.x.toFixed(1)+'" y="'+(n.y+n.r+14).toFixed(1)+'" text-anchor="middle">'+esc(p.id)+'</text>';
+    if(p.port)s+='<text class="gport" x="'+n.x.toFixed(1)+'" y="'+(n.y+n.r+24).toFixed(1)+'" text-anchor="middle">:'+p.port+'</text>';
+  }
+  s+='</g>';
+  return s;
+}
+
+function frame(){ if(running)step(); draw(); requestAnimationFrame(frame); }
+function reheat(){ nodes.forEach(function(n){ if(n.hub||n.drag)return; if(n.branch&&!showBranches)return; n.vx=(Math.random()-0.5)*8; n.vy=(Math.random()-0.5)*8; }); }
+function reset(){ build(DATA); reheat(); }
+
+/* ---- interaction ---- */
+function toSvg(e){var pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse());}
+function toWorld(e){var b=toSvg(e);return {x:(b.x-view.x)/view.k,y:(b.y-view.y)/view.k};}
+function pick(pt){
+  var vis=visibleNodes(),best=null,bd=1e9;
+  for(var i=0;i<vis.length;i++){
+    var dx=vis[i].x-pt.x,dy=vis[i].y-pt.y,d=Math.sqrt(dx*dx+dy*dy)-vis[i].r;
+    if(d<bd){bd=d;best=vis[i];}
+  }
+  return bd<10?best:null;
+}
+svg.addEventListener("pointerdown",function(e){
+  var n=pick(toWorld(e));
+  if(n){dragNode=n;n.drag=true;svg.classList.add("dragging");if(n.id!==selId){selId=n.id;showInfo(n);}}
+  else{view.panning=true;view.px=e.clientX;view.py=e.clientY;}
+  try{svg.setPointerCapture(e.pointerId);}catch(err){}
+});
+svg.addEventListener("pointermove",function(e){
+  if(dragNode){var w=toWorld(e);dragNode.x=w.x;dragNode.y=w.y;dragNode.vx=dragNode.vy=0;return;}
+  if(view.panning){var b=toSvg(e),p=toSvg({clientX:view.px,clientY:view.py});view.x+=b.x-p.x;view.y+=b.y-p.y;view.px=e.clientX;view.py=e.clientY;}
+});
+function endDrag(e){if(dragNode){dragNode.drag=false;reheat();dragNode=null;}view.panning=false;svg.classList.remove("dragging");try{svg.releasePointerCapture(e.pointerId);}catch(err){}}
+svg.addEventListener("pointerup",endDrag);
+svg.addEventListener("pointercancel",endDrag);
+svg.addEventListener("wheel",function(e){
+  e.preventDefault();
+  var loc=toSvg(e),old=view.k,nk=Math.min(3.5,Math.max(0.3,old*(e.deltaY<0?1.12:0.89)));
+  view.x=loc.x-(loc.x-view.x)*(nk/old);view.y=loc.y-(loc.y-view.y)*(nk/old);view.k=nk;
+},{passive:false});
+
+function showInfo(n){
+  var box=document.getElementById("info");
+  if(n.hub){
+    box.innerHTML='<div class="card" style="border-left-color:#7ee0a8"><b>shared stack</b><div class="d">Portable Node + Express + sql.js runtime shared by every project. Offline, zero CDN.</div><div class="ports">node + Express + sql.js</div></div>';
+    return;
+  }
+  if(n.branch){
+    var b=n.b, p=n.parent.p;
+    box.innerHTML='<div class="card" style="border-left-color:'+tc(b.type)+'"><b style="font-family:Consolas,monospace">'+esc(b.name)+'</b>'
+      +'<div class="d">'+esc(b.detail)+'</div><div><span class="tag" style="border-color:'+tc(b.type)+'66;color:'+tc(b.type)+'">'+esc((TYPES[b.type]||{}).l||b.type)+'</span></div></div>'
+      +'<div class="card" style="border-left-color:'+KIND[p.kind].c+'"><b>'+esc(p.id)+'</b><div class="d">'+esc(p.desc)+'</div>'
+      +'<div class="ports">'+(p.port?(":"+p.port):"")+(p.db?(" · "+p.db):"")+'</div></div>';
+    return;
+  }
+  var pp=n.p,c=KIND[pp.kind].c,tags=[];
+  tags.push('<span class="tag">'+esc(KIND[pp.kind].l)+'</span>');
+  if(pp.android)tags.push('<span class="tag">android</span>');
+  if(pp.tunnel)tags.push('<span class="tag" style="border-color:#6b2440;color:#ff7b9c">cloudflared</span>');
+  if(pp.runnable===false)tags.push('<span class="tag" style="border-color:#5a3a3a;color:#e0a0a0">no server</span>');
+  var counts={};pp.branches.forEach(function(x){counts[x.type]=(counts[x.type]||0)+1;});
+  var typeLine=Object.keys(counts).sort().map(function(t){return '<span class="tag" style="border-color:'+tc(t)+'55;color:'+tc(t)+'">'+esc((TYPES[t]||{}).l||t)+' '+counts[t]+'</span>';}).join("");
+  box.innerHTML='<div class="card" style="border-left-color:'+c+'"><b>'+esc(pp.id)+'</b> <span style="color:#6b7aa3;font-size:10.5px">'+esc(pp.title||"")+'</span>'
+    +'<div class="d">'+esc(pp.desc)+'</div><div class="ports">'+(pp.port?(":"+pp.port):"")+(pp.db?(" · "+pp.db):"")+'</div>'
+    +'<div>'+tags.join("")+'</div>'
+    +'<div class="meta"><span class="k">branches</span><span>'+pp.branches.length+'</span><span class="k">kind</span><span>'+esc(KIND[pp.kind].l)+'</span></div>'
+    +'<div style="margin-top:8px">'+typeLine+'</div>'
+    +(pp.note?'<div class="note">⚠ '+esc(pp.note)+'</div>':'')+'</div>';
+}
+
+document.getElementById("b-pause").addEventListener("click",function(){running=!running;this.textContent=running?"⏸ Pause":"▶ Play";this.classList.toggle("on",!running);});
+document.getElementById("b-reheat").addEventListener("click",reheat);
+document.getElementById("b-reset").addEventListener("click",reset);
+document.getElementById("b-labels").addEventListener("click",function(){showLabels=!showLabels;this.classList.toggle("on",showLabels);});
+document.getElementById("b-branches").addEventListener("click",function(){showBranches=!showBranches;this.classList.toggle("on",showBranches);reheat();});
+document.getElementById("b-bnames").addEventListener("click",function(){showBranchNames=!showBranchNames;this.classList.toggle("on",showBranchNames);});
+
+build(DATA);
+reheat();
+requestAnimationFrame(frame);
+loadData().then(function(d){ if(d&&d.projects&&d.projects!==DATA){ DATA=d; build(DATA); reheat(); } });
+</script>
+</body></html>

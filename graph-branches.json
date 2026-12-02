@@ -1,0 +1,206 @@
+{
+ "root": { "id": "infinity", "title": "Infinity Limited", "sub": "shared portable Node + Express + sql.js stack" },
+ "projects": [
+  {
+   "id": "ai-assistant", "title": "Infinity AI Assistant", "kind": "ANDROID", "port": 3750, "db": null,
+   "tunnel": false, "android": true, "runnable": true,
+   "desc": "Offline-capable AI assistant — Android APK + web server.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express entry — serves public/, /health" },
+    { "name": "public/", "type": "ui", "detail": "web app UI" },
+    { "name": "android/", "type": "android", "detail": "Gradle Android project" },
+    { "name": "utils/", "type": "lib", "detail": "helpers (ollama chat/generate/embed)" },
+    { "name": "tests/", "type": "test", "detail": "test suite" },
+    { "name": "build-apk.ps1", "type": "build", "detail": "APK build script" },
+    { "name": "dev-server.ps1", "type": "ops", "detail": "dev launcher (PORT 3750)" }
+   ]
+  },
+  {
+   "id": "clothing-pos", "title": "ClothPrint POS", "kind": "ASSETS", "port": 4000, "db": null,
+   "tunnel": false, "android": false, "runnable": false,
+   "desc": "Clothing store POS. Only a tunnel log remains on this machine.",
+   "note": "No server or database here — recover the source.",
+   "branches": [
+    { "name": "tunnel.log", "type": "tunnel", "detail": "cloudflared log — only remnant" }
+   ]
+  },
+  {
+   "id": "hospital-system", "title": "Hospital Management System", "kind": "WEB", "port": 3210, "db": "hospital.db",
+   "tunnel": false, "android": false, "runnable": true,
+   "desc": "Patients, appointments, wards and billing — full backend + hospital.db.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express entry point" },
+    { "name": "main.js", "type": "server", "detail": "app assembly / routes" },
+    { "name": "public/", "type": "ui", "detail": "web UI" },
+    { "name": "hospital.db", "type": "data", "detail": "sql.js SQLite database" },
+    { "name": "backups/", "type": "data", "detail": "DB backups" },
+    { "name": "backup.js", "type": "ops", "detail": "scheduled DB backup" },
+    { "name": "watchdog.js", "type": "ops", "detail": "auto-restart watchdog" },
+    { "name": "supabase-mirror.js", "type": "cloud", "detail": "cloud mirror (optional)" },
+    { "name": "HospitalSystem.exe", "type": "build", "detail": "packaged single-file build" },
+    { "name": "start-hospital.bat", "type": "ops", "detail": "launcher" }
+   ]
+  },
+  {
+   "id": "kazi-kit", "title": "Kazi Plus", "kind": "ANDROID", "port": 3751, "db": null,
+   "tunnel": false, "android": true, "runnable": true,
+   "desc": "Jobs & hustles companion for the Kenyan market (Android APK + web dev server).",
+   "note": "Moved to 3751 so it no longer clashes with the AI Assistant.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express dev server" },
+    { "name": "public/", "type": "ui", "detail": "web dev UI" },
+    { "name": "android/", "type": "android", "detail": "Gradle Android project" },
+    { "name": "tools/", "type": "build", "detail": "build helpers" },
+    { "name": "tests/", "type": "test", "detail": "test suite" },
+    { "name": "build-apk.ps1", "type": "build", "detail": "APK build script" }
+   ]
+  },
+  {
+   "id": "LORRAINE-TRADERS", "title": "Lorraine Traders POS", "kind": "POS", "port": 12000, "db": "pos.db",
+   "tunnel": true, "android": false, "runnable": true,
+   "desc": "Retail shop POS — products, stock, customers and sales. Cloudflared tunneled.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express POS server" },
+    { "name": "public/", "type": "ui", "detail": "POS web UI" },
+    { "name": "pos.db", "type": "data", "detail": "SQLite database (sql.js)" },
+    { "name": "pos.db.prev", "type": "data", "detail": "previous DB snapshot" },
+    { "name": "pos.db.zeroed-20260925", "type": "data", "detail": "corrupt DB kept aside" },
+    { "name": "cloudflared.exe", "type": "tunnel", "detail": "tunnel binary" },
+    { "name": "cf-run.js", "type": "tunnel", "detail": "tunnel runner" },
+    { "name": "ACCESS-LINK.txt", "type": "tunnel", "detail": "public URL" },
+    { "name": "supabase-backup.js", "type": "cloud", "detail": "cloud backup upload" },
+    { "name": "keygen.js", "type": "license", "detail": "license key generator" },
+    { "name": "watchdog.js", "type": "ops", "detail": "auto-restart watchdog" },
+    { "name": "AUTO-START.bat", "type": "ops", "detail": "boot launcher" }
+   ]
+  },
+  {
+   "id": "mtaapos", "title": "MtaaPOS", "kind": "APK", "port": 3001, "db": null,
+   "tunnel": false, "android": true, "runnable": false,
+   "desc": "Mobile point of sale. The Android APKs are the working artifact.",
+   "note": "Web API cannot run offline — needs pg, cors, bcryptjs, jsonwebtoken + PostgreSQL.",
+   "branches": [
+    { "name": "android/", "type": "android", "detail": "Android APK source" },
+    { "name": "api/", "type": "api", "detail": "serverless API (needs PostgreSQL)" },
+    { "name": "public/", "type": "ui", "detail": "web app" },
+    { "name": "gencodes.js", "type": "build", "detail": "code generation" },
+    { "name": "package.json", "type": "config", "detail": "express + pg + auth deps" }
+   ]
+  },
+  {
+   "id": "pos-system", "title": "POS System", "kind": "ASSETS", "port": 3000, "db": null,
+   "tunnel": false, "android": false, "runnable": false,
+   "desc": "Standalone POS. Only cloudflared leftovers here.",
+   "note": "No server or database on this machine.",
+   "branches": [
+    { "name": "cloudflared.exe", "type": "tunnel", "detail": "tunnel binary" },
+    { "name": "watchdog.log", "type": "ops", "detail": "watchdog log" }
+   ]
+  },
+  {
+   "id": "school-system", "title": "School Management System", "kind": "WEB", "port": 3100, "db": "school.db",
+   "tunnel": false, "android": false, "runnable": true,
+   "desc": "Students, classes, attendance and results — full backend + school.db.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express entry point" },
+    { "name": "main.js", "type": "server", "detail": "app assembly / routes" },
+    { "name": "public/", "type": "ui", "detail": "web UI" },
+    { "name": "school.db", "type": "data", "detail": "sql.js SQLite database" },
+    { "name": "seed-data.json", "type": "data", "detail": "seed dataset" },
+    { "name": "backups/", "type": "data", "detail": "DB backups" },
+    { "name": "offline-package/", "type": "build", "detail": "portable distribution" },
+    { "name": "backup.js", "type": "ops", "detail": "DB backup" },
+    { "name": "watchdog.js", "type": "ops", "detail": "auto-restart watchdog" },
+    { "name": "SchoolSystem.exe", "type": "build", "detail": "packaged single-file build" }
+   ]
+  },
+  {
+   "id": "STECHEM-CHEMIST", "title": "Stechem Chemist POS", "kind": "POS", "port": 3300, "db": "pos.db",
+   "tunnel": true, "android": false, "runnable": true,
+   "desc": "Pharmacy POS with prescription & inventory handling. Cloudflared tunneled.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express POS server" },
+    { "name": "server-pg.js", "type": "server", "detail": "Postgres variant" },
+    { "name": "public/", "type": "ui", "detail": "POS web UI" },
+    { "name": "db/", "type": "data", "detail": "DB layer / migrations" },
+    { "name": "pos.db", "type": "data", "detail": "SQLite database" },
+    { "name": "api/", "type": "api", "detail": "API layer" },
+    { "name": "lib/", "type": "lib", "detail": "shared library code" },
+    { "name": "deploy/", "type": "build", "detail": "deploy assets" },
+    { "name": "migrate-to-pg.js", "type": "ops", "detail": "SQLite → Postgres migration" },
+    { "name": "smoke-pg.js", "type": "test", "detail": "Postgres smoke test" },
+    { "name": "tunnel12000.cmd", "type": "tunnel", "detail": "cloudflared launcher" },
+    { "name": "vercel.json", "type": "build", "detail": "serverless config" },
+    { "name": "watchdog.js", "type": "ops", "detail": "auto-restart watchdog" },
+    { "name": "stechem-node.exe", "type": "build", "detail": "packaged runtime" }
+   ]
+  },
+  {
+   "id": "INFINITY-POS", "title": "INFINITY POS", "kind": "POS", "port": 13000, "db": "pos.db",
+   "tunnel": true, "android": true, "runnable": true,
+   "desc": "Category-aware POS covering 302 business categories — web + Android APK, cloudflared tunneled.",
+   "note": "Shares port 13000 with Cyber POS; run one at a time.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express POS server (2580 lines)" },
+    { "name": "public/", "type": "ui", "detail": "POS web UI" },
+    { "name": "android/", "type": "android", "detail": "Gradle Android project + build-apk.cmd" },
+    { "name": "data/", "type": "data", "detail": "local data" },
+    { "name": "dist/", "type": "build", "detail": "distribution output" },
+    { "name": "tests/", "type": "test", "detail": "test suite" },
+    { "name": "pos.db", "type": "data", "detail": "SQLite database" },
+    { "name": "pos.db.prerestart.bak", "type": "data", "detail": "DB backup" },
+    { "name": "cloudflared.exe", "type": "tunnel", "detail": "tunnel binary" },
+    { "name": "cf-run.js", "type": "tunnel", "detail": "tunnel runner" },
+    { "name": "ACCESS-LINK.txt", "type": "tunnel", "detail": "public URL" },
+    { "name": "access-config.js", "type": "license", "detail": "access/licensing config" },
+    { "name": "keygen.js", "type": "license", "detail": "license key generator" },
+    { "name": "supabase-backup.js", "type": "cloud", "detail": "cloud backup" },
+    { "name": "dashboard-metrics.js", "type": "ops", "detail": "metrics endpoint" },
+    { "name": "watchdog.js", "type": "ops", "detail": "auto-restart watchdog" },
+    { "name": "Start INFINITY POS.bat", "type": "ops", "detail": "launcher" }
+   ]
+  },
+  {
+   "id": "cyber-pos", "title": "Cyber POS", "kind": "POS", "port": 13000, "db": null,
+   "tunnel": false, "android": false, "runnable": true,
+   "desc": "Offline retail point of sale in the C: Documents workspace.",
+   "note": "Shares port 13000 with INFINITY POS; run one at a time.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express entry (PORT 13000)" },
+    { "name": "src/", "type": "api", "detail": "db, auth and route modules" },
+    { "name": "public/", "type": "ui", "detail": "POS web UI" },
+    { "name": "data/", "type": "data", "detail": "local data store" },
+    { "name": "scripts/", "type": "ops", "detail": "maintenance (reset-db)" },
+    { "name": "package.json", "type": "config", "detail": "express + multer, node >=22.5" }
+   ]
+  },
+  {
+   "id": "infinity-offline-suite", "title": "Infinity Offline Suite", "kind": "TOOL", "port": 5100, "db": null,
+   "tunnel": false, "android": false, "runnable": true,
+   "desc": "Umbrella launcher + live dashboard for every offline project.",
+   "branches": [
+    { "name": "dashboard/", "type": "ui", "detail": "dashboard-server.js + dashboard-data.json" },
+    { "name": "graph/", "type": "tool", "detail": "network graph (this project)" },
+    { "name": "apks/", "type": "build", "detail": "bundled APKs (ai-assistant, kazi-kit, mtaapos)" },
+    { "name": "node/", "type": "runtime", "detail": "portable Node.js runtime" },
+    { "name": "9 project snapshots", "type": "snapshot", "detail": "ai-assistant, clothing-pos, hospital-system, kazi-kit, LORRAINE-TRADERS, mtaapos, pos-system, school-system, STECHEM-CHEMIST" },
+    { "name": "Start-Dashboard.bat", "type": "ops", "detail": "dashboard launcher :5100" },
+    { "name": "Start-Infinity-Suite.bat", "type": "ops", "detail": "text menu launcher" },
+    { "name": "README-Offline.txt", "type": "doc", "detail": "offline runbook" }
+   ]
+  },
+  {
+   "id": "project-network-graph", "title": "Project Network Graph", "kind": "TOOL", "port": 5000, "db": null,
+   "tunnel": false, "android": false, "runnable": true,
+   "desc": "Self-contained offline network graph of all projects — no CDN, no d3.",
+   "branches": [
+    { "name": "project-network-graph.html", "type": "ui", "detail": "classic radial design" },
+    { "name": "project-network-graph-force.html", "type": "ui", "detail": "force-directed design" },
+    { "name": "graph-data.json", "type": "data", "detail": "13-project dataset" },
+    { "name": "network-graph-server.js", "type": "server", "detail": "static server :5000" },
+    { "name": "network-graph-watchdog.js", "type": "ops", "detail": "auto-restart watchdog" },
+    { "name": "README.md", "type": "doc", "detail": "usage" }
+   ]
+  }
+ ]
+}

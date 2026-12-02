@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Infinity Limited · Project Branches</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1000px 600px at 30% 0%,#0e1830 0%,#090d18 70%);color:#e6ecf7;font-family:"Segoe UI",system-ui,sans-serif}
+header{padding:12px 20px;background:rgba(13,19,40,.85);backdrop-filter:blur(6px);border-bottom:1px solid #22304f;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:16px;letter-spacing:.3px}
+header small{color:#8fa0c8}
+header .sp{flex:1}
+.btn{background:#111a38;border:1px solid #2a3966;color:#c7d3f5;font-size:11px;padding:5px 10px;border-radius:8px;cursor:pointer;user-select:none}
+.btn:hover{background:#17224a;border-color:#3b4f8a}
+#q{background:#0c1330;border:1px solid #2a3966;color:#dbe4fb;border-radius:8px;padding:5px 10px;font-size:12px;width:180px;outline:none}
+#wrap{display:flex;height:calc(100vh - 47px)}
+#tree{flex:1;overflow:auto;padding:16px 20px 60px}
+#panel{width:380px;background:rgba(13,21,45,.92);border-left:1px solid #22304f;padding:14px;overflow:auto}
+#panel h2{margin:6px 0 10px;font-size:11px;color:#8fa0c8;text-transform:uppercase;letter-spacing:1px}
+.root{display:flex;align-items:center;gap:12px;background:linear-gradient(90deg,#10244a,#0f1c3a);border:1px solid #2f4d86;border-radius:12px;padding:12px 16px;margin-bottom:6px}
+.root .rb{width:34px;height:34px;border-radius:10px;background:#0b1a36;border:1px solid #7ee0a8;display:grid;place-items:center;color:#7ee0a8;font-weight:700;font-size:13px}
+.root b{font-size:15px}
+.root .sub{font-size:11px;color:#8fa0c8}
+.cat{margin:16px 0 4px 4px;font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:#8fa0c8;display:flex;align-items:center;gap:8px}
+.cat .cline{flex:1;height:1px;background:#1e2b49}
+.proj{margin-left:10px}
+.proj-row{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:9px;cursor:pointer;background:#101a33;border:1px solid #1c2947;margin:5px 0;transition:background .15s,border-color .15s}
+.proj-row:hover{background:#15224a;border-color:#2f4372}
+.proj-row.sel{border-color:#4aa3ff;box-shadow:0 0 0 1px #4aa3ff inset}
+.tri{width:12px;color:#8fa0c8;font-size:10px;transition:transform .15s}
+.proj.open .tri{transform:rotate(90deg)}
+.dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto}
+.pid{font-weight:700;font-family:"Segoe UI",sans-serif}
+.pmeta{font-family:Consolas,monospace;font-size:11px;color:#7ee0a8}
+.spacer{flex:1}
+.chip{font-size:9px;padding:1px 7px;border-radius:20px;background:#18224a;border:1px solid #2a3966;color:#b9c6ef;white-space:nowrap}
+.chip.dead{border-color:#5a3a3a;color:#e0a0a0}
+.chip.tun{border-color:#6b2440;color:#ff7b9c}
+.branches{margin:0 0 6px 22px;border-left:1px dashed #2a3966;padding-left:14px;display:none}
+.proj.open .branches{display:block}
+.branch{display:flex;align-items:flex-start;gap:9px;padding:4px 8px;border-radius:7px;cursor:pointer;position:relative}
+.branch:before{content:"";position:absolute;left:-14px;top:13px;width:12px;height:1px;background:#2a3966}
+.branch:hover{background:#12203f}
+.branch.sel{background:#16264d}
+.bdot{width:9px;height:9px;border-radius:3px;margin-top:4px;flex:0 0 auto}
+.bname{font-family:Consolas,monospace;font-size:12px;color:#e2e9fb}
+.bdetail{font-size:11px;color:#8fa0c8;margin-left:2px}
+.empty{opacity:.65}
+.card{background:#121b3d;border:1px solid #26304f;border-left:4px solid #4aa3ff;border-radius:9px;padding:10px 12px;margin-bottom:10px}
+.card b{font-size:13px;color:#fff}
+.card .d{font-size:11.5px;color:#a9b6d8;margin:3px 0 7px;line-height:1.45}
+.card .ports{font-size:12px;color:#7ee0a8;font-family:Consolas,monospace;margin-bottom:7px}
+.note{font-size:10.5px;color:#e0b46a;margin-top:7px;line-height:1.4}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:11px;color:#a9b6d8;margin-top:4px}
+.meta .k{color:#6f7fa8}
+.tag{display:inline-block;font-size:9px;padding:1px 8px;border-radius:20px;background:#18224a;border:1px solid #2a3966;color:#b9c6ef;margin:0 4px 4px 0}
+.leg{font-size:10.5px;color:#8fa0c8;line-height:1.9;margin-top:6px;display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.leg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.hint{font-size:10.5px;color:#5f6d93;margin-top:10px;line-height:1.5}
+</style></head><body>
+<header>
+  <h1>Infinity Limited · Project Branches</h1>
+  <small id="subtitle">loading…</small>
+  <span class="sp"></span>
+  <input id="q" placeholder="filter projects / branches…">
+  <div class="btn" id="b-open">Expand all</div>
+  <div class="btn" id="b-close">Collapse all</div>
+</header>
+<div id="wrap">
+  <div id="tree"></div>
+  <div id="panel">
+    <h2>Details</h2>
+    <div id="info"><div class="d" style="font-size:11.5px;color:#8fa0c8">Click a project to see its detail, or a branch to inspect it. Triangles expand/collapse branches.</div></div>
+    <h2 style="margin-top:16px">Branch types</h2>
+    <div class="leg" id="legend"></div>
+    <div class="hint">Every project is expanded with its real sub-components: server entry points, web UI, Android source, databases, cloudflared tunnels, ops scripts, licensing and builds.</div>
+  </div>
+</div>
+<script>
+"use strict";
+var DATA = {
+ "root": { "id": "infinity", "title": "Infinity Limited", "sub": "shared portable Node + Express + sql.js stack" },
+ "projects": [
+  {
+   "id": "ai-assistant", "title": "Infinity AI Assistant", "kind": "ANDROID", "port": 3750, "db": null,
+   "tunnel": false, "android": true, "runnable": true,
+   "desc": "Offline-capable AI assistant — Android APK + web server.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express entry — serves public/, /health" },
+    { "name": "public/", "type": "ui", "detail": "web app UI" },
+    { "name": "android/", "type": "android", "detail": "Gradle Android project" },
+    { "name": "utils/", "type": "lib", "detail": "helpers (ollama chat/generate/embed)" },
+    { "name": "tests/", "type": "test", "detail": "test suite" },
+    { "name": "build-apk.ps1", "type": "build", "detail": "APK build script" },
+    { "name": "dev-server.ps1", "type": "ops", "detail": "dev launcher (PORT 3750)" }
+   ]
+  },
+  {
+   "id": "clothing-pos", "title": "ClothPrint POS", "kind": "ASSETS", "port": 4000, "db": null,
+   "tunnel": false, "android": false, "runnable": false,
+   "desc": "Clothing store POS. Only a tunnel log remains on this machine.",
+   "note": "No server or database here — recover the source.",
+   "branches": [
+    { "name": "tunnel.log", "type": "tunnel", "detail": "cloudflared log — only remnant" }
+   ]
+  },
+  {
+   "id": "hospital-system", "title": "Hospital Management System", "kind": "WEB", "port": 3210, "db": "hospital.db",
+   "tunnel": false, "android": false, "runnable": true,
+   "desc": "Patients, appointments, wards and billing — full backend + hospital.db.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express entry point" },
+    { "name": "main.js", "type": "server", "detail": "app assembly / routes" },
+    { "name": "public/", "type": "ui", "detail": "web UI" },
+    { "name": "hospital.db", "type": "data", "detail": "sql.js SQLite database" },
+    { "name": "backups/", "type": "data", "detail": "DB backups" },
+    { "name": "backup.js", "type": "ops", "detail": "scheduled DB backup" },
+    { "name": "watchdog.js", "type": "ops", "detail": "auto-restart watchdog" },
+    { "name": "supabase-mirror.js", "type": "cloud", "detail": "cloud mirror (optional)" },
+    { "name": "HospitalSystem.exe", "type": "build", "detail": "packaged single-file build" },
+    { "name": "start-hospital.bat", "type": "ops", "detail": "launcher" }
+   ]
+  },
+  {
+   "id": "kazi-kit", "title": "Kazi Plus", "kind": "ANDROID", "port": 3751, "db": null,
+   "tunnel": false, "android": true, "runnable": true,
+   "desc": "Jobs & hustles companion for the Kenyan market (Android APK + web dev server).",
+   "note": "Moved to 3751 so it no longer clashes with the AI Assistant.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express dev server" },
+    { "name": "public/", "type": "ui", "detail": "web dev UI" },
+    { "name": "android/", "type": "android", "detail": "Gradle Android project" },
+    { "name": "tools/", "type": "build", "detail": "build helpers" },
+    { "name": "tests/", "type": "test", "detail": "test suite" },
+    { "name": "build-apk.ps1", "type": "build", "detail": "APK build script" }
+   ]
+  },
+  {
+   "id": "LORRAINE-TRADERS", "title": "Lorraine Traders POS", "kind": "POS", "port": 12000, "db": "pos.db",
+   "tunnel": true, "android": false, "runnable": true,
+   "desc": "Retail shop POS — products, stock, customers and sales. Cloudflared tunneled.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express POS server" },
+    { "name": "public/", "type": "ui", "detail": "POS web UI" },
+    { "name": "pos.db", "type": "data", "detail": "SQLite database (sql.js)" },
+    { "name": "pos.db.prev", "type": "data", "detail": "previous DB snapshot" },
+    { "name": "pos.db.zeroed-20260925", "type": "data", "detail": "corrupt DB kept aside" },
+    { "name": "cloudflared.exe", "type": "tunnel", "detail": "tunnel binary" },
+    { "name": "cf-run.js", "type": "tunnel", "detail": "tunnel runner" },
+    { "name": "ACCESS-LINK.txt", "type": "tunnel", "detail": "public URL" },
+    { "name": "supabase-backup.js", "type": "cloud", "detail": "cloud backup upload" },
+    { "name": "keygen.js", "type": "license", "detail": "license key generator" },
+    { "name": "watchdog.js", "type": "ops", "detail": "auto-restart watchdog" },
+    { "name": "AUTO-START.bat", "type": "ops", "detail": "boot launcher" }
+   ]
+  },
+  {
+   "id": "mtaapos", "title": "MtaaPOS", "kind": "APK", "port": 3001, "db": null,
+   "tunnel": false, "android": true, "runnable": false,
+   "desc": "Mobile point of sale. The Android APKs are the working artifact.",
+   "note": "Web API cannot run offline — needs pg, cors, bcryptjs, jsonwebtoken + PostgreSQL.",
+   "branches": [
+    { "name": "android/", "type": "android", "detail": "Android APK source" },
+    { "name": "api/", "type": "api", "detail": "serverless API (needs PostgreSQL)" },
+    { "name": "public/", "type": "ui", "detail": "web app" },
+    { "name": "gencodes.js", "type": "build", "detail": "code generation" },
+    { "name": "package.json", "type": "config", "detail": "express + pg + auth deps" }
+   ]
+  },
+  {
+   "id": "pos-system", "title": "POS System", "kind": "ASSETS", "port": 3000, "db": null,
+   "tunnel": false, "android": false, "runnable": false,
+   "desc": "Standalone POS. Only cloudflared leftovers here.",
+   "note": "No server or database on this machine.",
+   "branches": [
+    { "name": "cloudflared.exe", "type": "tunnel", "detail": "tunnel binary" },
+    { "name": "watchdog.log", "type": "ops", "detail": "watchdog log" }
+   ]
+  },
+  {
+   "id": "school-system", "title": "School Management System", "kind": "WEB", "port": 3100, "db": "school.db",
+   "tunnel": false, "android": false, "runnable": true,
+   "desc": "Students, classes, attendance and results — full backend + school.db.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express entry point" },
+    { "name": "main.js", "type": "server", "detail": "app assembly / routes" },
+    { "name": "public/", "type": "ui", "detail": "web UI" },
+    { "name": "school.db", "type": "data", "detail": "sql.js SQLite database" },
+    { "name": "seed-data.json", "type": "data", "detail": "seed dataset" },
+    { "name": "backups/", "type": "data", "detail": "DB backups" },
+    { "name": "offline-package/", "type": "build", "detail": "portable distribution" },
+    { "name": "backup.js", "type": "ops", "detail": "DB backup" },
+    { "name": "watchdog.js", "type": "ops", "detail": "auto-restart watchdog" },
+    { "name": "SchoolSystem.exe", "type": "build", "detail": "packaged single-file build" }
+   ]
+  },
+  {
+   "id": "STECHEM-CHEMIST", "title": "Stechem Chemist POS", "kind": "POS", "port": 3300, "db": "pos.db",
+   "tunnel": true, "android": false, "runnable": true,
+   "desc": "Pharmacy POS with prescription & inventory handling. Cloudflared tunneled.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express POS server" },
+    { "name": "server-pg.js", "type": "server", "detail": "Postgres variant" },
+    { "name": "public/", "type": "ui", "detail": "POS web UI" },
+    { "name": "db/", "type": "data", "detail": "DB layer / migrations" },
+    { "name": "pos.db", "type": "data", "detail": "SQLite database" },
+    { "name": "api/", "type": "api", "detail": "API layer" },
+    { "name": "lib/", "type": "lib", "detail": "shared library code" },
+    { "name": "deploy/", "type": "build", "detail": "deploy assets" },
+    { "name": "migrate-to-pg.js", "type": "ops", "detail": "SQLite → Postgres migration" },
+    { "name": "smoke-pg.js", "type": "test", "detail": "Postgres smoke test" },
+    { "name": "tunnel12000.cmd", "type": "tunnel", "detail": "cloudflared launcher" },
+    { "name": "vercel.json", "type": "build", "detail": "serverless config" },
+    { "name": "watchdog.js", "type": "ops", "detail": "auto-restart watchdog" },
+    { "name": "stechem-node.exe", "type": "build", "detail": "packaged runtime" }
+   ]
+  },
+  {
+   "id": "INFINITY-POS", "title": "INFINITY POS", "kind": "POS", "port": 13000, "db": "pos.db",
+   "tunnel": true, "android": true, "runnable": true,
+   "desc": "Category-aware POS covering 302 business categories — web + Android APK, cloudflared tunneled.",
+   "note": "Shares port 13000 with Cyber POS; run one at a time.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express POS server (2580 lines)" },
+    { "name": "public/", "type": "ui", "detail": "POS web UI" },
+    { "name": "android/", "type": "android", "detail": "Gradle Android project + build-apk.cmd" },
+    { "name": "data/", "type": "data", "detail": "local data" },
+    { "name": "dist/", "type": "build", "detail": "distribution output" },
+    { "name": "tests/", "type": "test", "detail": "test suite" },
+    { "name": "pos.db", "type": "data", "detail": "SQLite database" },
+    { "name": "pos.db.prerestart.bak", "type": "data", "detail": "DB backup" },
+    { "name": "cloudflared.exe", "type": "tunnel", "detail": "tunnel binary" },
+    { "name": "cf-run.js", "type": "tunnel", "detail": "tunnel runner" },
+    { "name": "ACCESS-LINK.txt", "type": "tunnel", "detail": "public URL" },
+    { "name": "access-config.js", "type": "license", "detail": "access/licensing config" },
+    { "name": "keygen.js", "type": "license", "detail": "license key generator" },
+    { "name": "supabase-backup.js", "type": "cloud", "detail": "cloud backup" },
+    { "name": "dashboard-metrics.js", "type": "ops", "detail": "metrics endpoint" },
+    { "name": "watchdog.js", "type": "ops", "detail": "auto-restart watchdog" },
+    { "name": "Start INFINITY POS.bat", "type": "ops", "detail": "launcher" }
+   ]
+  },
+  {
+   "id": "cyber-pos", "title": "Cyber POS", "kind": "POS", "port": 13000, "db": null,
+   "tunnel": false, "android": false, "runnable": true,
+   "desc": "Offline retail point of sale in the C: Documents workspace.",
+   "note": "Shares port 13000 with INFINITY POS; run one at a time.",
+   "branches": [
+    { "name": "server.js", "type": "server", "detail": "Express entry (PORT 13000)" },
+    { "name": "src/", "type": "api", "detail": "db, auth and route modules" },
+    { "name": "public/", "type": "ui", "detail": "POS web UI" },
+    { "name": "data/", "type": "data", "detail": "local data store" },
+    { "name": "scripts/", "type": "ops", "detail": "maintenance (reset-db)" },
+    { "name": "package.json", "type": "config", "detail": "express + multer, node >=22.5" }
+   ]
+  },
+  {
+   "id": "infinity-offline-suite", "title": "Infinity Offline Suite", "kind": "TOOL", "port": 5100, "db": null,
+   "tunnel": false, "android": false, "runnable": true,
+   "desc": "Umbrella launcher + live dashboard for every offline project.",
+   "branches": [
+    { "name": "dashboard/", "type": "ui", "detail": "dashboard-server.js + dashboard-data.json" },
+    { "name": "graph/", "type": "tool", "detail": "network graph (this project)" },
+    { "name": "apks/", "type": "build", "detail": "bundled APKs (ai-assistant, kazi-kit, mtaapos)" },
+    { "name": "node/", "type": "runtime", "detail": "portable Node.js runtime" },
+    { "name": "9 project snapshots", "type": "snapshot", "detail": "ai-assistant, clothing-pos, hospital-system, kazi-kit, LORRAINE-TRADERS, mtaapos, pos-system, school-system, STECHEM-CHEMIST" },
+    { "name": "Start-Dashboard.bat", "type": "ops", "detail": "dashboard launcher :5100" },
+    { "name": "Start-Infinity-Suite.bat", "type": "ops", "detail": "text menu launcher" },
+    { "name": "README-Offline.txt", "type": "doc", "detail": "offline runbook" }
+   ]
+  },
+  {
+   "id": "project-network-graph", "title": "Project Network Graph", "kind": "TOOL", "port": 5000, "db": null,
+   "tunnel": false, "android": false, "runnable": true,
+   "desc": "Self-contained offline network graph of all projects — no CDN, no d3.",
+   "branches": [
+    { "name": "project-network-graph.html", "type": "ui", "detail": "classic radial design" },
+    { "name": "project-network-graph-force.html", "type": "ui", "detail": "force-directed design" },
+    { "name": "graph-data.json", "type": "data", "detail": "13-project dataset" },
+    { "name": "network-graph-server.js", "type": "server", "detail": "static server :5000" },
+    { "name": "network-graph-watchdog.js", "type": "ops", "detail": "auto-restart watchdog" },
+    { "name": "README.md", "type": "doc", "detail": "usage" }
+   ]
+  }
+ ]
+};
+
+var KIND = {POS:{c:"#4aa3ff",l:"POS"},WEB:{c:"#7ee0a8",l:"Web system"},ANDROID:{c:"#ffce6b",l:"Android app"},APK:{c:"#6be0d0",l:"APK / mobile"},TOOL:{c:"#c79bff",l:"Tooling"},ASSETS:{c:"#9aa7bd",l:"Assets only"}};
+var KIND_ORDER=["POS","WEB","ANDROID","APK","TOOL","ASSETS"];
+var TYPES={
+ server:{c:"#4aa3ff",l:"server"}, ui:{c:"#7ee0a8",l:"ui"}, android:{c:"#ffce6b",l:"android"},
+ data:{c:"#6be0d0",l:"db"}, tunnel:{c:"#ff7b9c",l:"tunnel"}, ops:{c:"#c79bff",l:"ops"},
+ license:{c:"#ff9f6b",l:"license"}, cloud:{c:"#79c0ff",l:"cloud"}, build:{c:"#f2a65a",l:"build"},
+ test:{c:"#9aa7bd",l:"test"}, lib:{c:"#79c0ff",l:"lib"}, api:{c:"#69d2e7",l:"api"},
+ config:{c:"#8fa0c8",l:"config"}, doc:{c:"#9aa7bd",l:"doc"}, snapshot:{c:"#c79bff",l:"snapshot"},
+ runtime:{c:"#7ee0a8",l:"runtime"}, tool:{c:"#c79bff",l:"tool"}
+};
+var TYPE_ORDER=["server","ui","api","lib","android","data","tunnel","cloud","license","ops","build","test","config","runtime","snapshot","tool","doc"];
+var ESC={"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"};
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return ESC[c];});}
+function tc(t){return (TYPES[t]||{}).c||"#9aa7bd";}
+
+var q="";
+
+function branchMatches(b){ if(!q)return true; return (b.name+" "+b.detail+" "+b.type).toLowerCase().indexOf(q)>=0; }
+function projMatches(p){
+  if(!q)return true;
+  if((p.id+" "+p.title+" "+p.desc+" "+(p.kind||"")).toLowerCase().indexOf(q)>=0)return true;
+  return p.branches.some(branchMatches);
+}
+
+function render(){
+  var tree=document.getElementById("tree");
+  var byKind={};
+  DATA.projects.forEach(function(p){ (byKind[p.kind]=byKind[p.kind]||[]).push(p); });
+  var html=[];
+  html.push('<div class="root"><div class="rb">∞</div><div><b>'+esc(DATA.root.title)+'</b><div class="sub">'+esc(DATA.root.sub)+'</div></div><div class="spacer"></div><span class="chip">'+DATA.projects.length+' projects</span><span class="chip">'+DATA.projects.reduce(function(a,p){return a+p.branches.length;},0)+' branches</span></div>');
+  KIND_ORDER.forEach(function(k){
+    var list=byKind[k]; if(!list)return;
+    list=list.filter(projMatches); if(!list.length)return;
+    html.push('<div class="cat">'+esc(KIND[k].l)+'<span class="cline"></span></div>');
+    list.forEach(function(p){
+      var pj=p.branches.filter(branchMatches);
+      var chips=[];
+      if(p.port)chips.push('<span class="chip">:'+p.port+'</span>');
+      if(p.db)chips.push('<span class="chip">'+esc(p.db)+'</span>');
+      if(p.tunnel)chips.push('<span class="chip tun">cloudflared</span>');
+      if(p.android)chips.push('<span class="chip">android</span>');
+      if(p.runnable===false)chips.push('<span class="chip dead">no server</span>');
+      html.push('<div class="proj'+(p._open!==false?' open':'')+'" data-id="'+esc(p.id)+'">');
+      html.push('<div class="proj-row" data-id="'+esc(p.id)+'" data-role="proj"><span class="tri">▶</span><span class="dot" style="background:'+KIND[p.kind].c+'"></span><span class="pid">'+esc(p.id)+'</span>'+chips.join("")+'<span class="spacer"></span><span class="pmeta">'+p.branches.length+' branches</span></div>');
+      html.push('<div class="branches">');
+      pj.forEach(function(b){
+        html.push('<div class="branch" data-proj="'+esc(p.id)+'" data-name="'+esc(b.name)+'"><span class="bdot" style="background:'+tc(b.type)+'"></span><span class="bname">'+esc(b.name)+'</span><span class="bdetail">'+esc(b.detail)+'</span></div>');
+      });
+      html.push('</div></div>');
+    });
+  });
+  tree.innerHTML=html.join("");
+  document.getElementById("subtitle").textContent=DATA.projects.length+" projects · "+DATA.projects.reduce(function(a,p){return a+p.branches.length;},0)+" branches";
+  document.title="Infinity Limited · Project Branches ("+DATA.projects.length+")";
+  if(!q) renderLegend();
+}
+
+function renderLegend(){
+  var used={}; DATA.projects.forEach(function(p){p.branches.forEach(function(b){used[b.type]=true;});});
+  var items=TYPE_ORDER.filter(function(t){return used[t];}).map(function(t){
+    return '<span><i style="background:'+tc(t)+'"></i>'+esc(TYPES[t].l)+'</span>';
+  });
+  document.getElementById("legend").innerHTML=items.join("");
+}
+
+function findProj(id){ for(var i=0;i<DATA.projects.length;i++)if(DATA.projects[i].id===id)return DATA.projects[i]; return null; }
+
+function showProject(id){
+  var p=findProj(id); if(!p)return;
+  selProject=id; selBranch=null;
+  var c=KIND[p.kind].c, tags=[];
+  tags.push('<span class="tag">'+esc(KIND[p.kind].l)+'</span>');
+  if(p.android)tags.push('<span class="tag">android</span>');
+  if(p.tunnel)tags.push('<span class="tag" style="border-color:#6b2440;color:#ff7b9c">cloudflared</span>');
+  if(p.runnable===false)tags.push('<span class="tag" style="border-color:#5a3a3a;color:#e0a0a0">no server</span>');
+  var counts={}; p.branches.forEach(function(b){counts[b.type]=(counts[b.type]||0)+1;});
+  var typeLine=Object.keys(counts).sort().map(function(t){return '<span class="tag" style="border-color:'+tc(t)+'55;color:'+tc(t)+'">'+esc((TYPES[t]||{}).l||t)+' '+counts[t]+'</span>';}).join("");
+  document.getElementById("info").innerHTML=
+    '<div class="card" style="border-left-color:'+c+'"><b>'+esc(p.title)+'</b> <span style="color:#6b7aa3;font-size:10.5px">'+esc(p.id)+'</span>'
+    +'<div class="d">'+esc(p.desc)+'</div>'
+    +'<div class="ports">'+(p.port?(":"+p.port):"")+(p.db?(" · "+p.db):"")+'</div>'
+    +'<div>'+tags.join("")+'</div>'
+    +'<div class="meta"><span class="k">branches</span><span>'+p.branches.length+'</span>'
+    +'<span class="k">types</span><span>'+Object.keys(counts).length+'</span>'
+    +'<span class="k">kind</span><span>'+esc(KIND[p.kind].l)+'</span></div>'
+    +'<div style="margin-top:8px">'+typeLine+'</div>'
+    +(p.note?'<div class="note">⚠ '+esc(p.note)+'</div>':'')
+    +'</div>';
+  highlight();
+}
+
+function showBranch(pid,name){
+  var p=findProj(pid); if(!p)return;
+  var b=null; p.branches.forEach(function(x){if(x.name===name)b=x;});
+  selProject=pid; selBranch=name;
+  var c=KIND[p.kind].c;
+  document.getElementById("info").innerHTML=
+    '<div class="card" style="border-left-color:'+tc(b.type)+'"><b style="font-family:Consolas,monospace">'+esc(b.name)+'</b>'
+    +'<div class="d">'+esc(b.detail)+'</div>'
+    +'<div>'+'<span class="tag" style="border-color:'+tc(b.type)+'55;color:'+tc(b.type)+'">'+esc((TYPES[b.type]||{}).l||b.type)+'</span>'+'</div>'
+    +'</div>'
+    +'<div class="card" style="border-left-color:'+c+'"><b>'+esc(p.id)+'</b>'
+    +'<div class="d">'+esc(p.desc)+'</div>'
+    +'<div class="ports">'+(p.port?(":"+p.port):"")+(p.db?(" · "+p.db):"")+'</div></div>';
+  highlight();
+}
+
+var selProject=null, selBranch=null;
+function highlight(){
+  document.querySelectorAll(".proj-row.sel").forEach(function(e){e.classList.remove("sel");});
+  document.querySelectorAll(".branch.sel").forEach(function(e){e.classList.remove("sel");});
+  if(selBranch){
+    var br=document.querySelector('.branch[data-proj="'+cssEsc(selProject)+'"][data-name="'+cssEsc(selBranch)+'"]');
+    if(br)br.classList.add("sel");
+  } else if(selProject){
+    var pr=document.querySelector('.proj-row[data-id="'+cssEsc(selProject)+'"]');
+    if(pr)pr.classList.add("sel");
+  }
+}
+function cssEsc(s){return String(s).replace(/"/g,'\\"');}
+
+document.getElementById("tree").addEventListener("click",function(e){
+  var row=e.target.closest(".proj-row");
+  if(row){
+    var proj=row.parentElement;
+    proj.classList.toggle("open");
+    showProject(row.getAttribute("data-id"));
+    return;
+  }
+  var br=e.target.closest(".branch");
+  if(br){ showBranch(br.getAttribute("data-proj"), br.getAttribute("data-name")); }
+});
+
+document.getElementById("b-open").addEventListener("click",function(){
+  DATA.projects.forEach(function(p){p._open=true;}); render();
+});
+document.getElementById("b-close").addEventListener("click",function(){
+  DATA.projects.forEach(function(p){p._open=false;}); render();
+});
+document.getElementById("q").addEventListener("input",function(){
+  q=this.value.trim().toLowerCase();
+  if(q) DATA.projects.forEach(function(p){p._open=true;});
+  render();
+});
+
+var EMBEDDED=DATA;
+function boot(){
+  render();
+  showProject(DATA.projects[0].id);
+}
+if(window.fetch){
+  fetch("graph-branches.json",{cache:"no-store"}).then(function(r){return r.ok?r.json():Promise.reject(r.status);})
+    .then(function(d){ if(d&&d.projects) DATA=d; })
+    .catch(function(){})
+    .then(function(){ EMBEDDED=DATA; boot(); });
+} else { boot(); }
+</script>
+</body></html>

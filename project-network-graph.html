@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Infinity Limited · Project Network Graph</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:#e6ecf7;font-family:"Segoe UI",system-ui,sans-serif}
+header{padding:13px 20px;background:#101730;border-bottom:1px solid #26304f;display:flex;align-items:baseline;gap:12px}
+header h1{margin:0;font-size:17px}
+header small{color:#8fa0c8}
+#wrap{display:flex;min-height:calc(100vh - 48px)}
+#graph{flex:1;position:relative}
+#graph svg{position:absolute;inset:0;width:100%;height:100%}
+#panel{width:330px;background:#0e1530;border-left:1px solid #26304f;padding:12px 14px;overflow:auto}
+#panel h2{margin:8px 0 10px;font-size:11px;color:#8fa0c8;text-transform:uppercase;letter-spacing:1px}
+.card{background:#121b3d;border:1px solid #26304f;border-left:4px solid #4aa3ff;border-radius:9px;padding:9px 11px;margin-bottom:9px}
+.card b{font-size:13px;color:#fff}
+.card .d{font-size:11.5px;color:#a9b6d8;margin:2px 0 5px;line-height:1.4}
+.card .ports{font-size:12px;color:#7ee0a8;font-family:Consolas,monospace;margin-bottom:6px}
+.tag{display:inline-block;font-size:9px;padding:1px 8px;border-radius:20px;background:#18224a;border:1px solid #2a3966;color:#b9c6ef;margin-right:4px}
+.leg{font-size:11px;color:#8fa0c8;margin-top:12px;padding-top:10px;border-top:1px solid #26304f;line-height:1.9}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.pnode{cursor:pointer}
+</style></head><body>
+<header><h1>Infinity Limited · Project Network Graph</h1><small id="subtitle">loading…</small></header>
+<div id="wrap">
+<div id="graph"><svg id="svg" viewBox="0 0 960 700" xmlns="http://www.w3.org/2000/svg" role="img"></svg></div>
+<div id="panel">
+<h2 id="ptitle">Projects</h2>
+<div id="cards"></div>
+<div class="leg" id="legend"></div>
+</div></div>
+<script>
+"use strict";
+/* Data-driven, but the drawing matches the original hardcoded graph exactly.
+   Served over HTTP it reads graph-data.json; opened directly (file://) it falls
+   back to the embedded copy so double-click still works. */
+var EMBEDDED = [
+ {"id":"ai-assistant","title":"Infinity AI Assistant","kind":"ANDROID","port":3750,"db":null,"tunnel":false,"android":true,"runnable":true,"desc":"Infinity AI Assistant — offline capable (Android + web)"},
+ {"id":"clothing-pos","title":"ClothPrint POS","kind":"ASSETS","port":4000,"db":null,"tunnel":false,"android":false,"runnable":false,"desc":"clothing-pos — ClothPrint clothing POS (web)"},
+ {"id":"hospital-system","title":"Hospital Management System","kind":"WEB","port":3210,"db":"hospital.db","tunnel":false,"android":false,"runnable":true,"desc":"Hospital Management System — full backend + hospital.db"},
+ {"id":"kazi-kit","title":"Kazi Plus","kind":"ANDROID","port":3751,"db":null,"tunnel":false,"android":true,"runnable":true,"desc":"Kazi Plus / Kazi Kit — jobs & hustles assistant (Android)"},
+ {"id":"LORRAINE-TRADERS","title":"Lorraine Traders POS","kind":"POS","port":12000,"db":"pos.db","tunnel":true,"android":false,"runnable":true,"desc":"Lorraine Traders retail shop POS (cloudflared tunneled)"},
+ {"id":"mtaapos","title":"MtaaPOS","kind":"APK","port":3001,"db":null,"tunnel":false,"android":true,"runnable":false,"desc":"MtaaPOS — mobile point of sale (Android APK + web)"},
+ {"id":"pos-system","title":"POS System","kind":"ASSETS","port":3000,"db":null,"tunnel":false,"android":false,"runnable":false,"desc":"pos-system — standalone POS system (web)"},
+ {"id":"school-system","title":"School Management System","kind":"WEB","port":3100,"db":"school.db","tunnel":false,"android":false,"runnable":true,"desc":"School Management System — full backend + school.db"},
+ {"id":"STECHEM-CHEMIST","title":"Stechem Chemist POS","kind":"POS","port":3300,"db":"pos.db","tunnel":true,"android":false,"runnable":true,"desc":"Stechem Chemist pharmacy POS (cloudflared tunneled)"},
+ {"id":"INFINITY-POS","title":"INFINITY POS","kind":"POS","port":13000,"db":"pos.db","tunnel":true,"android":true,"runnable":true,"desc":"INFINITY POS — 302-category POS (web + Android APK, cloudflared tunneled)"},
+ {"id":"cyber-pos","title":"Cyber POS","kind":"POS","port":13000,"db":null,"tunnel":false,"android":false,"runnable":true,"desc":"cyber-pos — offline retail point of sale (web)"},
+ {"id":"infinity-offline-suite","title":"Infinity Offline Suite","kind":"TOOL","port":5100,"db":null,"tunnel":false,"android":false,"runnable":true,"desc":"Infinity Offline Suite — launcher + dashboard for every offline project"},
+ {"id":"project-network-graph","title":"Project Network Graph","kind":"TOOL","port":5000,"db":null,"tunnel":false,"android":false,"runnable":true,"desc":"project-network-graph — this offline network graph (no CDN, no d3)"}
+];
+
+var KIND = {
+  POS:     {color:"#4aa3ff", label:"pos"},
+  WEB:     {color:"#7ee0a8", label:"web"},
+  ANDROID: {color:"#ffce6b", label:"android"},
+  APK:     {color:"#6be0d0", label:"apk"},
+  TOOL:    {color:"#c79bff", label:"tool"},
+  ASSETS:  {color:"#9aa7bd", label:"assets only"}
+};
+var KIND_ORDER = ["POS","WEB","ANDROID","APK","TOOL","ASSETS"];
+
+var ESC = {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"};
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return ESC[c];});}
+function colorOf(k){return (KIND[k]||KIND.ASSETS).color;}
+
+function loadData(){
+  return fetch("graph-data.json",{cache:"no-store"})
+    .then(function(r){ return r.ok ? r.json() : Promise.reject(r.status); })
+    .catch(function(){ return EMBEDDED; });
+}
+
+function render(data){
+  data = (Array.isArray(data) && data.length) ? data : EMBEDDED;
+  var n = data.length, CX = 480, CY = 350, R = 250;
+  var svg = [];
+  svg.push('<rect width="960" height="700" fill="#0b1020"/>');
+
+  // spokes + node positions (same radius / clockwise layout as the original)
+  var pos = data.map(function(p,i){
+    var a = -Math.PI/2 + i*2*Math.PI/n;
+    return {p:p, x:CX+R*Math.cos(a), y:CY+R*Math.sin(a)};
+  });
+  pos.forEach(function(o){
+    svg.push('<line x1="'+o.x.toFixed(1)+'" y1="'+o.y.toFixed(1)+'" x2="'+CX+'" y2="'+CY+'" stroke="'+colorOf(o.p.kind)+'" stroke-opacity="0.3" stroke-width="1.3"/>');
+  });
+
+  // hub
+  svg.push('<circle cx="'+CX+'" cy="'+CY+'" r="58" fill="#102a4f" stroke="#7ee0a8" stroke-width="1.6"/>');
+  svg.push('<text x="'+CX+'" y="346" fill="#eef4ff" font-size="13" text-anchor="middle" font-weight="700" font-family="Segoe UI,sans-serif">shared stack</text>');
+  svg.push('<text x="'+CX+'" y="364" fill="#8fa8c8" font-size="9" text-anchor="middle" font-family="Consolas,monospace">node + Express + sql.js</text>');
+  svg.push('<text x="'+CX+'" y="376" fill="#8fa8c8" font-size="7" text-anchor="middle" font-family="Consolas,monospace">portable · offline · sql.js DBs</text>');
+
+  // nodes (exact original label geometry: title cy-40, db cy-25, port cy+50, tunnel cy+18)
+  pos.forEach(function(o){
+    var p=o.p, c=colorOf(p.kind), x=o.x.toFixed(1), y=o.y.toFixed(1);
+    var tip = p.id+(p.port?("  [:"+p.port+"]"):"")+" — "+p.desc+(p.runnable===false?"  (no runnable server)":"");
+    var g = '<g class="pnode" data-id="'+esc(p.id)+'"><title>'+esc(tip)+'</title>'
+      + '<circle cx="'+x+'" cy="'+y+'" r="28" fill="'+c+'" fill-opacity="0.14" stroke="'+c+'" stroke-width="1.8"/>'
+      + '<circle cx="'+x+'" cy="'+y+'" r="6" fill="'+c+'"/>'
+      + '<text x="'+x+'" y="'+(o.y-40).toFixed(1)+'" fill="#e6ecff" font-size="11" text-anchor="middle" font-weight="700" font-family="Segoe UI,sans-serif">'+esc(p.id)+'</text>';
+    if(p.db)   g += '<text x="'+x+'" y="'+(o.y-25).toFixed(1)+'" fill="#7ee0a8" font-size="8" text-anchor="middle" font-family="Consolas,monospace">'+esc(p.db)+'</text>';
+    if(p.port) g += '<text x="'+x+'" y="'+(o.y+50).toFixed(1)+'" fill="#7ee0a8" font-size="11" text-anchor="middle" font-family="Consolas,monospace">:'+p.port+'</text>';
+    if(p.tunnel) g += '<text x="'+x+'" y="'+(o.y+18).toFixed(1)+'" fill="#ff7b9c" font-size="8" text-anchor="middle" font-family="Segoe UI,sans-serif">⇄ cloudflared</text>';
+    g += '</g>';
+    svg.push(g);
+  });
+
+  // corner satellites (kept from the original)
+  svg.push('<circle cx="110" cy="120" r="18" fill="#122048" stroke="#c79bff" stroke-width="1.2"/><text x="110" y="124" fill="#c79bff" font-size="8" text-anchor="middle" font-family="Segoe UI,sans-serif" font-weight="600">website</text><line x1="110" y1="120" x2="480" y2="350" stroke="#c79bff" stroke-opacity="0.25" stroke-width="1" stroke-dasharray="3 4"/>');
+  svg.push('<circle cx="850" cy="120" r="18" fill="#122048" stroke="#ffce6b" stroke-width="1.2"/><text x="850" y="124" fill="#ffce6b" font-size="8" text-anchor="middle" font-family="Segoe UI,sans-serif" font-weight="600">APKs</text><line x1="850" y1="120" x2="480" y2="350" stroke="#ffce6b" stroke-opacity="0.25" stroke-width="1" stroke-dasharray="3 4"/>');
+  svg.push('<circle cx="130" cy="590" r="18" fill="#122048" stroke="#ff7b9c" stroke-width="1.2"/><text x="130" y="594" fill="#ff7b9c" font-size="8" text-anchor="middle" font-family="Segoe UI,sans-serif" font-weight="600">cloudflared</text><line x1="130" y1="590" x2="480" y2="350" stroke="#ff7b9c" stroke-opacity="0.25" stroke-width="1" stroke-dasharray="3 4"/>');
+  svg.push('<circle cx="840" cy="590" r="18" fill="#122048" stroke="#7ee0a8" stroke-width="1.2"/><text x="840" y="594" fill="#7ee0a8" font-size="8" text-anchor="middle" font-family="Segoe UI,sans-serif" font-weight="600">graph :5000</text><line x1="840" y1="590" x2="480" y2="350" stroke="#7ee0a8" stroke-opacity="0.25" stroke-width="1" stroke-dasharray="3 4"/>');
+
+  var el = document.getElementById("svg");
+  el.innerHTML = svg.join("");
+  el.setAttribute("aria-label","Infinity Limited project network graph — "+n+" projects");
+
+  document.getElementById("subtitle").textContent = n+" offline projects · shared portable Node + Express + sql.js stack";
+  document.title = "Infinity Limited · Project Network Graph — "+n+" projects";
+  renderPanel(data);
+}
+
+function renderPanel(data){
+  document.getElementById("ptitle").textContent = "Projects ("+data.length+")";
+  var cards = data.map(function(p){
+    var c = colorOf(p.kind);
+    var tags = [];
+    tags.push('<span class="tag">'+esc((KIND[p.kind]||{}).label||p.kind)+'</span>');
+    if(p.android) tags.push('<span class="tag">android</span>');
+    if(p.tunnel)  tags.push('<span class="tag" style="border-color:#6b2440;color:#ff7b9c">cloudflared</span>');
+    if(p.runnable===false) tags.push('<span class="tag" style="border-color:#5a3a3a;color:#e0a0a0">no server</span>');
+    var ports = (p.port?(":"+p.port):"") + (p.db?(" · "+p.db):"");
+    return '<div class="card" id="card-'+esc(p.id)+'" style="border-left-color:'+c+'">'
+      + '<b>'+esc(p.id)+'</b>'
+      + '<div class="d">'+esc(p.desc)+'</div>'
+      + '<div class="ports">'+ports+'</div>'
+      + '<div>'+tags.join("")+'</div>'
+      + '</div>';
+  });
+  document.getElementById("cards").innerHTML = cards.join("");
+
+  var byKind = {};
+  data.forEach(function(p){ (byKind[p.kind]=byKind[p.kind]||[]).push(p); });
+  var leg = [];
+  KIND_ORDER.forEach(function(k){
+    if(!byKind[k]) return;
+    var names = byKind[k].map(function(p){ return p.port ? (p.id+" :"+p.port) : p.id; }).join(" · ");
+    leg.push('<i style="background:'+KIND[k].color+'"></i>'+esc(KIND[k].label)+' ('+esc(names)+')');
+  });
+  var tunnels = data.filter(function(p){return p.tunnel;}).map(function(p){return p.id;}).join(" · ");
+  if(tunnels) leg.push('<i style="background:#ff7b9c"></i>cloudflared tunnels ('+esc(tunnels)+')');
+  document.getElementById("legend").innerHTML = leg.join("<br>");
+}
+
+document.addEventListener("click", function(e){
+  var g = e.target.closest ? e.target.closest(".pnode") : null;
+  if(!g) return;
+  var card = document.getElementById("card-"+g.getAttribute("data-id"));
+  if(card && card.scrollIntoView) card.scrollIntoView({behavior:"smooth",block:"center"});
+});
+
+loadData().then(render);
+</script>
+</body></html>

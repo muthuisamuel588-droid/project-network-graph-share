@@ -1,0 +1,151 @@
+[
+ {
+  "id": "ai-assistant",
+  "title": "Infinity AI Assistant",
+  "kind": "ANDROID",
+  "port": 3750,
+  "db": null,
+  "tunnel": false,
+  "android": true,
+  "runnable": true,
+  "desc": "Offline-capable AI assistant — ships as an Android APK and a web server."
+ },
+ {
+  "id": "clothing-pos",
+  "title": "ClothPrint POS",
+  "kind": "ASSETS",
+  "port": 4000,
+  "db": null,
+  "tunnel": false,
+  "android": false,
+  "runnable": false,
+  "desc": "Clothing store POS. Only a cloudflared tunnel log was found here — no server or database.",
+  "note": "Recover the source from the machine where it was built."
+ },
+ {
+  "id": "hospital-system",
+  "title": "Hospital Management System",
+  "kind": "WEB",
+  "port": 3210,
+  "db": "hospital.db",
+  "tunnel": false,
+  "android": false,
+  "runnable": true,
+  "desc": "Patients, appointments, wards and billing — full Express + sql.js backend with hospital.db."
+ },
+ {
+  "id": "kazi-kit",
+  "title": "Kazi Plus",
+  "kind": "ANDROID",
+  "port": 3751,
+  "db": null,
+  "tunnel": false,
+  "android": true,
+  "runnable": true,
+  "desc": "Jobs & hustles companion for the Kenyan market (Android APK + web dev server).",
+  "note": "Moved to port 3751 so it no longer clashes with the AI Assistant."
+ },
+ {
+  "id": "LORRAINE-TRADERS",
+  "title": "Lorraine Traders POS",
+  "kind": "POS",
+  "port": 12000,
+  "db": "pos.db",
+  "tunnel": true,
+  "android": false,
+  "runnable": true,
+  "desc": "Retail shop POS — products, stock, customers and sales records. Cloudflared tunneled."
+ },
+ {
+  "id": "mtaapos",
+  "title": "MtaaPOS",
+  "kind": "APK",
+  "port": 3001,
+  "db": null,
+  "tunnel": false,
+  "android": true,
+  "runnable": false,
+  "desc": "Mobile point of sale. The Android APKs are the working artifact.",
+  "note": "The web API cannot run offline — it needs pg, cors, bcryptjs, jsonwebtoken and a PostgreSQL server."
+ },
+ {
+  "id": "pos-system",
+  "title": "POS System",
+  "kind": "ASSETS",
+  "port": 3000,
+  "db": null,
+  "tunnel": false,
+  "android": false,
+  "runnable": false,
+  "desc": "Standalone POS. Only cloudflared tunnel leftovers exist on this machine — no server or database.",
+  "note": "Nothing to start. Recover the source from the live machine."
+ },
+ {
+  "id": "school-system",
+  "title": "School Management System",
+  "kind": "WEB",
+  "port": 3100,
+  "db": "school.db",
+  "tunnel": false,
+  "android": false,
+  "runnable": true,
+  "desc": "Students, classes, attendance and results — full Express + sql.js backend with school.db."
+ },
+ {
+  "id": "STECHEM-CHEMIST",
+  "title": "Stechem Chemist POS",
+  "kind": "POS",
+  "port": 3300,
+  "db": "pos.db",
+  "tunnel": true,
+  "android": false,
+  "runnable": true,
+  "desc": "Pharmacy point of sale with prescription and inventory handling. Cloudflared tunneled."
+ },
+ {
+  "id": "INFINITY-POS",
+  "title": "INFINITY POS",
+  "kind": "POS",
+  "port": 13000,
+  "db": "pos.db",
+  "tunnel": true,
+  "android": true,
+  "runnable": true,
+  "desc": "Category-aware POS covering 302 business categories — web app + Android APK companion, cloudflared tunneled with cloud backup.",
+  "note": "D:\\Default Project\\INFINITY-POS — shares port 13000 with Cyber POS; run one at a time."
+ },
+ {
+  "id": "cyber-pos",
+  "title": "Cyber POS",
+  "kind": "POS",
+  "port": 13000,
+  "db": null,
+  "tunnel": false,
+  "android": false,
+  "runnable": true,
+  "desc": "Offline retail point of sale (Express + local store) in the C:\\Users\\psamir\\Documents\\Default Project workspace.",
+  "note": "Shares port 13000 with INFINITY POS; run one at a time."
+ },
+ {
+  "id": "infinity-offline-suite",
+  "title": "Infinity Offline Suite",
+  "kind": "TOOL",
+  "port": 5100,
+  "db": null,
+  "tunnel": false,
+  "android": false,
+  "runnable": true,
+  "desc": "Umbrella launcher + live dashboard for every offline project; bundles portable Node, the APKs and the network graph."
+ },
+ {
+  "id": "project-network-graph",
+  "title": "Project Network Graph",
+  "kind": "TOOL",
+  "port": 5000,
+  "db": null,
+  "tunnel": false,
+  "android": false,
+  "runnable": true,
+  "desc": "This self-contained offline network graph of all projects — no CDN, no d3, no network calls."
+ }
+]
